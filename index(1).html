@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chamber Portal: concept demo</title>
+<meta name="claude:search" content="Concept demo of a chamber management portal for a High Court bench. Law researchers get daily case allocation with continuity routing, end-of-day dispatch, a case register, research cards, a brief builder and report export. Looks like a case-management dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f4;--panel:#fff;--ink:#14202b;--mute:#5b6b7a;--line:#d3dae1;--acc:#1f4e5f;--acc2:#e3eef2;--brass:#8a6a1c;--brassbg:#f6edd3;--grey:#e4e6e9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--panel:#18222b;--ink:#e6ecf1;--mute:#93a3b1;--line:#2b3946;--acc:#6fb3c8;--acc2:#1d3340;--brass:#e0bd62;--brassbg:#3a3114;--grey:#2c3640;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--panel:#18222b;--ink:#e6ecf1;--mute:#93a3b1;--line:#2b3946;--acc:#6fb3c8;--acc2:#1d3340;--brass:#e0bd62;--brassbg:#3a3114;--grey:#2c3640;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:Palatino,"Palatino Linotype",Georgia,serif;margin:0 0 .5rem}
+header{padding:1rem 1.25rem;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:1.4rem}header p{margin:0;color:var(--mute);font-size:.9rem}
+nav{display:flex;gap:.25rem;overflow-x:auto;padding:.5rem 1rem;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mute);padding:.5rem .8rem;border-radius:6px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:1.25rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.big{font:600 2rem Palatino,Georgia,serif}.mute{color:var(--mute);font-size:.88rem}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}
+input,select,textarea,button.b{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.4rem .6rem}
+textarea{width:100%;min-height:120px}button.b{cursor:pointer;background:var(--acc);color:var(--panel);border-color:var(--acc);font-weight:600}
+button.g{background:var(--panel);color:var(--acc)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0}
+.tag{padding:.1rem .5rem;border-radius:99px;font-size:.8rem;background:var(--acc2);color:var(--acc)}.tag.r{background:var(--brassbg);color:var(--brass)}
+.bar{height:10px;background:var(--grey);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.brief{font:12pt/1.6 "Times New Roman",Times,serif;background:#fff;color:#111;padding:1.5rem;border:1px solid var(--line);white-space:pre-wrap}
+.auto{background:#e4e6e9;padding:0 .2rem}label{display:block;font-size:.85rem;color:var(--mute)}
+.sec{border-left:4px solid var(--acc);padding-left:.75rem}
+@media print{nav,header,.noprint{display:none}}
+</style></head><body>
+<header><h1>Chamber Portal: concept demo</h1><p>An idea for running a High Court chamber: fair file allocation, end-of-day dispatch, briefs and reports. Invented sample data only. Nothing is uploaded and everything stays in your browser.</p></header>
+<nav id="nav"></nav><main id="v"></main>
+<script>
+const TABS=[["dash","Dashboard"],["eod","End-of-day dispatch"],["cases","Case register"],["rc","Research card"],["brief","Brief builder"],["rep","Reports"],["set","Team and security"]];
+const OUT=["Pending","Notice issued","Adjourned","Part-heard","Reserved","Disposed"];
+const SK=["Commercial","Execution","Appeals","Service/Writ","General"];
+const today=new Date().toISOString().slice(0,10);
+let S=null,tab="dash",draft=[];
+const def=()=>({lrs:[{n:"Aarav",s:["Commercial","Appeals"]},{n:"Meera",s:["Commercial","Execution"]},{n:"Kabir",s:["Service/Writ","General"]},{n:"Ishita",s:["Appeals","Service/Writ"]}],cases:[],hist:{"FAO(COMM) 112/2026":"Meera","W.P.(C) 8841/2026":"Kabir"}});
+try{S=JSON.parse(localStorage.getItem("c41"))}catch(e){}if(!S||!S.lrs)S=def();
+const save=()=>{try{localStorage.setItem("c41",JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=s=>document.querySelector(s);
+const typeOf=c=>/COMM/i.test(c)?"Commercial":/EFA|EX\./i.test(c)?"Execution":/LPA|RFA|FAO/i.test(c)?"Appeals":/CAT|W\.P/i.test(c)?"Service/Writ":"General";
+const SAMPLE=`1 | FAO(COMM) 112/2026 | Alpha Infra v Beta Builders | 240
+2 | W.P.(C) 8841/2026 | R. Singh v Union of India | 120
+3 | EFA(COMM) 37/2026 | Delta Realty v Omega Housing | 310
+4 | LPA 590/2026 | State v M. Rao | 95
+5 | W.P.(C) 9002/2026 | DDA v Residents Welfare Assn | 180
+6 | RFA 214/2026 | S. Kapoor v Nagar Palika | 410`;
+function load(n){const t=S.cases.filter(c=>c.lr===n&&c.date===today);return t.reduce((a,c)=>a+c.pages/50+1,0)}
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}
+function go(k){tab=k;nav();R[k]();scrollTo(0,0)}
+const R={
+dash(){const n=S.cases.length,d=S.cases.filter(c=>c.status==="Disposed").length,rp=S.cases.filter(c=>c.rep).length;
+$("#v").innerHTML=`<div class="grid"><div class="card"><div class="big">${n}</div><div class="mute">files tracked</div></div><div class="card"><div class="big">${rp}</div><div class="mute">repeated, routed back to the same LR</div></div><div class="card"><div class="big">${d}</div><div class="mute">disposed</div></div><div class="card"><div class="big">${S.cases.filter(c=>c.date===today).length}</div><div class="mute">listed today</div></div></div>
+<div class="card"><h2>Workload today</h2>${S.lrs.map(l=>{const w=load(l.n);return `<p><b>${esc(l.n)}</b> <span class="mute">${l.s.join(", ")}</span><span class="bar"><i style="width:${Math.min(100,w*10)}%"></i></span><span class="mute">load ${w.toFixed(1)} (pages/50 + 1 per file)</span></p>`}).join("")}</div>
+<div class="card sec"><h3>Start here</h3><p>Open <b>End-of-day dispatch</b>, press Load sample, then Analyse. Repeated matters go back to the LR who briefed them; fresh ones go to the best skill match with the lightest load. Approve once and each LR gets a copy-ready worklist.</p></div>
+${n?"":'<p class="mute">No files yet. Run an end-of-day dispatch to fill this page.</p>'}`},
+eod(){$("#v").innerHTML=`<div class="card"><h2>Next day's cause list</h2><p class="mute">One line per item: Item | Case no. | Parties | Pages. The live portal reads these from the cause list PDF and the Adobe bookmarks.</p><textarea id="cl" placeholder="1 | FAO(COMM) 112/2026 | A v B | 240">${esc(draft.raw||"")}</textarea><div class="row"><button class="b g" onclick="$('#cl').value=SAMPLE">Load sample</button><button class="b" onclick="analyse()">Analyse</button></div></div><div id="pv"></div>`;if(draft.rows)prev()},
+cases(){const f=window.fl||"";$("#v").innerHTML=`<div class="card"><h2>Case register</h2><div class="row"><label>LR <select onchange="fl=this.value;R.cases()"><option value="">All</option>${S.lrs.map(l=>`<option ${f===l.n?"selected":""}>${esc(l.n)}</option>`).join("")}</select></label></div><div class="wrap"><table><tr><th>Item</th><th>Case</th><th>Parties</th><th>LR</th><th>Outcome</th><th>Next date</th></tr>${S.cases.map((c,i)=>({c,i})).filter(x=>!f||x.c.lr===f).map(({c,i})=>`<tr><td>${esc(c.item)}</td><td>${esc(c.no)} ${c.rep?'<span class="tag r">Repeated</span>':""}<div class="mute">${esc(c.date)}, ${c.pages} pp</div></td><td>${esc(c.parties)}</td><td>${esc(c.lr)}</td><td><select onchange="out(${i},this.value)">${OUT.map(o=>`<option ${o===c.status?"selected":""}>${o}</option>`).join("")}</select></td><td><input type="date" value="${c.next||""}" onchange="S.cases[${i}].next=this.value;save()"></td></tr>`).join("")||'<tr><td colspan="6" class="mute">No files yet. Approve a dispatch first.</td></tr>'}</table></div><p class="mute">The LR updates the outcome in one line after court rises.</p></div>`},
+rc(){$("#v").innerHTML=`<div class="card"><h2>Research card</h2><p class="mute">Paste the impugned order or grounds. The card lists provisions and authorities it finds. The LR still reads each authority and checks it is good law.</p><textarea id="ord" placeholder="Paste text here"></textarea><div class="row"><button class="b" onclick="card()">Build card</button></div></div><div id="cd"></div>`},
+brief(){$("#v").innerHTML=`<div class="card"><h2>Brief builder</h2><div class="row"><label>Case <select id="bc">${S.cases.map((c,i)=>`<option value="${i}">${esc(c.no)}: ${esc(c.parties)}</option>`).join("")||"<option value=''>No files yet</option>"}</select></label><label>Impugned order date <input type="date" id="od"></label><label>Filing date <input type="date" id="fd"></label><label>Limitation (days) <input type="number" id="lm" value="30" style="width:80px"></label></div><label>Pending CMs (comma separated)</label><input id="cm" style="width:100%" placeholder="CM APPL. 101/2026 (stay), CM APPL. 102/2026 (exemption)"><label>Facts (LR's own words)</label><textarea id="fa"></textarea><label>Issues</label><textarea id="is"></textarea><label>Submissions</label><textarea id="su"></textarea><div class="row"><button class="b" onclick="mk()">Assemble brief</button><button class="b g" onclick="cp('bo')">Copy text</button></div></div><div id="bo"></div><p class="mute">Grey fields are filled by the portal. Everything else is typed by the LR.</p>`},
+rep(){const rows=S.cases;$("#v").innerHTML=`<div class="card"><h2>Task report</h2><div class="row"><button class="b" onclick="cp('tsv')">Copy for Excel</button><span class="mute">Paste into a sheet. The Antigravity build adds true .xlsx and .pptx download.</span></div><div class="wrap"><table id="tsv"><tr><th>Date</th><th>Item</th><th>Case</th><th>Parties</th><th>LR</th><th>Repeated</th><th>Pages</th><th>Outcome</th><th>Next date</th></tr>${rows.map(c=>`<tr><td>${c.date}</td><td>${esc(c.item)}</td><td>${esc(c.no)}</td><td>${esc(c.parties)}</td><td>${esc(c.lr)}</td><td>${c.rep?"Yes":"No"}</td><td>${c.pages}</td><td>${c.status}</td><td>${c.next||""}</td></tr>`).join("")}</table></div></div>
+<div class="card"><h2>Slide summary</h2><div class="grid">${S.lrs.map(l=>{const m=rows.filter(c=>c.lr===l.n);return `<div class="card"><h3>${esc(l.n)}</h3><p>${m.length} files, ${m.reduce((a,c)=>a+c.pages,0)} pages<br>${m.filter(c=>c.rep).length} repeated, ${m.filter(c=>c.status==="Disposed").length} disposed</p></div>`}).join("")}</div></div>`},
+set(){$("#v").innerHTML=`<div class="card"><h2>Law researchers</h2><div class="wrap"><table><tr><th>Name</th><th>Skills</th><th></th></tr>${S.lrs.map((l,i)=>`<tr><td>${esc(l.n)}</td><td>${SK.map(k=>`<label style="display:inline-block;margin-right:.6rem"><input type="checkbox" ${l.s.includes(k)?"checked":""} onchange="sk(${i},'${k}',this.checked)"> ${k}</label>`).join("")}</td><td><button class="b g" onclick="S.lrs.splice(${i},1);save();R.set()">Remove</button></td></tr>`).join("")}</table></div><div class="row"><input id="nl" placeholder="New LR name"><button class="b" onclick="if($('#nl').value.trim()){S.lrs.push({n:$('#nl').value.trim(),s:['General']});save();R.set()}">Add LR</button><button class="b g" onclick="if(confirm)localStorage.removeItem('c41');S=def();R.set()">Reset demo data</button></div></div>
+<div class="card sec"><h2>Security plan for the live version</h2><p>Cloudflare Access sits in front of everything, with a one-time email PIN and an approved device list. Paper books go to encrypted R2 storage and auto-delete 7 days after disposal. Every dispatch and outcome update is logged with a name and time. Only chamber staff are enrolled; no public sign-up.</p><p class="mute">This demo page has no login because it holds sample data only. Do not paste real case material into it.</p></div>`}};
+function analyse(){const raw=$("#cl").value;draft={raw,rows:[]};const load0={};S.lrs.forEach(l=>load0[l.n]=load(l.n));
+raw.split("\n").forEach(ln=>{const p=ln.split("|").map(x=>x.trim());if(p.length<3)return;const no=p[1],pg=parseInt(p[3])||100,t=typeOf(no);let lr=S.hist[no],rep=!!lr;
+if(!lr||!S.lrs.find(l=>l.n===lr)){rep=false;lr=S.lrs.map(l=>({n:l.n,sc:load0[l.n]-(l.s.includes(t)?3:0)})).sort((a,b)=>a.sc-b.sc)[0]?.n}
+if(!lr)return;load0[lr]+=pg/50+1;draft.rows.push({item:p[0],no,parties:p[2],pages:pg,type:t,lr,rep,date:today,status:"Pending",next:""})});prev()}
+function prev(){const r=draft.rows||[];$("#pv").innerHTML=r.length?`<div class="card"><h2>Preview for approval</h2><div class="wrap"><table><tr><th>Item</th><th>Case</th><th>Type</th><th>Pages</th><th>Tag</th><th>LR</th></tr>${r.map((c,i)=>`<tr><td>${esc(c.item)}</td><td>${esc(c.no)}<div class="mute">${esc(c.parties)}</div></td><td>${c.type}</td><td>${c.pages}</td><td>${c.rep?'<span class="tag r">Repeated</span>':'<span class="tag">Fresh</span>'}</td><td><select onchange="draft.rows[${i}].lr=this.value">${S.lrs.map(l=>`<option ${l.n===c.lr?"selected":""}>${esc(l.n)}</option>`).join("")}</select></td></tr>`).join("")}</table></div><div class="row"><button class="b" onclick="approve()">Approve and dispatch</button></div></div>`:`<p class="mute">Nothing recognised. Use the four-part line format shown above.</p>`}
+function approve(){draft.rows.forEach(c=>{S.cases.push(c);S.hist[c.no]=c.lr});const rows=draft.rows;draft={};save();
+$("#v").innerHTML=`<div class="card"><h2>Dispatched ${rows.length} files</h2><p class="mute">Copy each worklist into WhatsApp or email.</p></div>`+S.lrs.map(l=>{const m=rows.filter(c=>c.lr===l.n);if(!m.length)return"";return `<div class="card"><h3>${esc(l.n)}</h3><div id="w${esc(l.n)}">${m.map(c=>`Item ${esc(c.item)}: ${esc(c.no)}, ${esc(c.parties)} (${c.pages} pp)${c.rep?" [Repeated, previous brief with you]":" [Fresh]"}`).join("<br>")}</div><div class="row"><button class="b g" onclick="cp('w${esc(l.n)}')">Copy worklist</button></div></div>`}).join("")}
+function out(i,v){S.cases[i].status=v;save()}
+function sk(i,k,on){const a=S.lrs[i].s;if(on&&!a.includes(k))a.push(k);if(!on)S.lrs[i].s=a.filter(x=>x!==k);save()}
+function card(){const t=$("#ord").value;const u=r=>[...new Set(t.match(r)||[])];
+const st=u(/(?:Section|Sec\.|S\.)\s*\d+[A-Z]?(?:\(\d+\))?(?:\s+of\s+(?:the\s+)?[A-Z][A-Za-z ]+?(?:Act|Code)(?:,?\s*\d{4})?)?/g).concat(u(/Order\s+[IVXLC]+\s+Rule\s+\d+/gi),u(/Article\s+\d+/g));
+const cs=u(/[A-Z][\w.&]+(?: [A-Z][\w.&]+)*\s+v(?:s)?\.?\s+[A-Z][\w.&]+(?: [A-Z][\w.&]+)*/g);
+const li=a=>a.length?"<ul>"+a.map(x=>`<li>${esc(x)}</li>`).join("")+"</ul>":'<p class="mute">None found in the pasted text.</p>';
+$("#cd").innerHTML=`<div class="card sec"><h3>Provisions triggered</h3>${li(st)}<h3>Cases already cited</h3>${li(cs)}<h3>Open questions to verify</h3><ul><li>Is the impugned order within the scope of the provision invoked?</li><li>Is each cited authority still good law, and is it binding here?</li><li>Is there delay or a limitation point to address in the pending CMs?</li></ul></div>`}
+function mk(){const c=S.cases[+$("#bc").value];if(!c){$("#bo").innerHTML='<p class="mute">Add a file through end-of-day dispatch first.</p>';return}
+const od=$("#od").value,fd=$("#fd").value,lm=+$("#lm").value;let dl="to be filled";if(od&&fd){dl=Math.round((new Date(fd)-new Date(od))/864e5)-lm;dl=dl>0?dl+" days beyond limitation":"within limitation"}
+const A=x=>`<span class="auto">${esc(x)}</span>`;
+$("#bo").innerHTML=`<div class="brief" id="brt">${A("Court No. __")}   ${A("Item No. "+c.item)}\n${A(c.no)}\n${A(c.parties)}\n\nImpugned order dated: ${A(od||"to be filled")}   Filed on: ${A(fd||"to be filled")}\nDelay: ${A(dl)}\nPending CMs: ${A($("#cm").value||"none noted")}\n\nFACTS\n${esc($("#fa").value)}\n\nISSUES\n${esc($("#is").value)}\n\nSUBMISSIONS\n${esc($("#su").value)}\n\nBriefed by: ${esc(c.lr)}</div>`}
+function cp(id){const el=$("#"+id);const t=id==="tsv"?[...el.rows].map(r=>[...r.cells].map(c=>c.innerText).join("\t")).join("\n"):el.innerText;
+const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();(navigator.clipboard?.writeText(t)||Promise.resolve()).catch(()=>{});alert&&0;const b=event.target,o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1200)}
+nav();R.dash();
+</script></body></html>
